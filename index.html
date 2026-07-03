@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Auto Parking Sim</title>
+    <!-- Apply the persisted theme before first paint (no flash). The 3D
+         scene reads the same localStorage key in tokens.js. -->
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem('berth-theme') === 'light' ? 'light' : 'dark';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    </script>
+    <link rel="stylesheet" href="/src/ui/style.css" />
+  </head>
+  <body data-app-state="idle">
+    <div id="app">
+      <!-- ===================== LEFT RAIL: setup only ===================== -->
+      <aside class="hud">
+        <header class="hud-head">
+          <div class="brand-mark"></div>
+          <div>
+            <h1>Auto Parking Sim</h1>
+            <p class="sub">Model-in-the-loop validation</p>
+          </div>
+        </header>
+
+        <nav class="hud-tabs" role="tablist">
+          <button class="hud-tab is-active" data-pane="layout">Scene</button>
+          <button class="hud-tab" data-pane="planner">Settings</button>
+        </nav>
+        <div class="hud-tabs-rule"></div>
+
+        <div class="hud-body">
+          <!-- SCENE pane -->
+          <section class="hud-pane is-active" data-pane="layout">
+            <div class="section-label">Scenario</div>
+            <label class="field">
+              <span class="lab">Scenario</span>
+              <select id="hud-bay-type">
+                <option value="parallel">Parallel</option>
+                <option value="perpendicular">Perpendicular</option>
+                <option value="angled">Angled (60°)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="lab">Park direction</span>
+              <select id="hud-approach">
+                <option value="head_in">Head-in (nose into bay)</option>
+                <option value="back_in">Back-in (nose toward road)</option>
+              </select>
+            </label>
+
+            <div class="section-label">Geometry</div>
+            <details class="collapse">
+              <summary><span class="chev"></span><span class="nm">Start pose</span><em id="hud-origin-default">(scenario default)</em></summary>
+              <div class="collapse__body">
+                <div class="tri">
+                  <label><span>X</span><input id="hud-origin-x" type="number" step="0.5" /></label>
+                  <label><span>Z</span><input id="hud-origin-z" type="number" step="0.5" /></label>
+                  <label><span>θ°</span><input id="hud-origin-t" type="number" step="5" /></label>
+                </div>
+                <button id="hud-origin-revert" class="btn btn--ghost">Reset to default</button>
+              </div>
+            </details>
+
+            <details class="collapse">
+              <summary><span class="chev"></span><span class="nm">Parked cars</span><em id="hud-occ-default">(scenario default)</em></summary>
+              <div class="collapse__body">
+                <div class="subhead">CAR 1</div>
+                <div class="tri">
+                  <label><span>X</span><input id="hud-occ-a-x" type="number" step="0.5" /></label>
+                  <label><span>Z</span><input id="hud-occ-a-z" type="number" step="0.5" /></label>
+                  <label><span>θ°</span><input id="hud-occ-a-t" type="number" step="5" /></label>
+                </div>
+                <div class="subhead">CAR 2</div>
+                <div class="tri">
+                  <label><span>X</span><input id="hud-occ-b-x" type="number" step="0.5" /></label>
+                  <label><span>Z</span><input id="hud-occ-b-z" type="number" step="0.5" /></label>
+                  <label><span>θ°</span><input id="hud-occ-b-t" type="number" step="5" /></label>
+                </div>
+                <button id="hud-occ-revert" class="btn btn--ghost">Reset to default</button>
+              </div>
+            </details>
+
+            <details class="collapse">
+              <summary><span class="chev"></span><span class="nm">Detected target</span><em id="hud-target-default">(scenario default)</em></summary>
+              <div class="collapse__body">
+                <div class="tri">
+                  <label><span>X</span><input id="hud-target-x" type="number" step="0.5" /></label>
+                  <label><span>Z</span><input id="hud-target-z" type="number" step="0.5" /></label>
+                  <label><span>θ°</span><input id="hud-target-t" type="number" step="5" /></label>
+                </div>
+                <button id="hud-target-revert" class="btn btn--ghost">Reset to default</button>
+              </div>
+            </details>
+
+            <details class="collapse">
+              <summary><span class="chev"></span><span class="nm">Barrier</span><em id="hud-bollard-default">(scenario default)</em></summary>
+              <div class="collapse__body">
+                <label class="check"><input id="hud-bollard-active" type="checkbox" /><span>Place a barrier</span></label>
+                <div class="tri">
+                  <label><span>X</span><input id="hud-bollard-x" type="number" step="0.5" /></label>
+                  <label><span>Z</span><input id="hud-bollard-z" type="number" step="0.5" /></label>
+                  <label><span>θ°</span><input id="hud-bollard-t" type="number" step="5" /></label>
+                </div>
+                <label class="field">
+                  <span class="lab">Length <em id="hud-bollard-len-val">20.0 m</em></span>
+                  <input id="hud-bollard-len" type="range" min="5" max="35" step="0.5" value="20" />
+                </label>
+                <button id="hud-bollard-revert" class="btn btn--ghost">Reset to default</button>
+              </div>
+            </details>
+          </section>
+
+          <!-- SETTINGS pane -->
+          <section class="hud-pane" data-pane="planner">
+            <div class="section-label">Planner</div>
+            <label class="field">
+              <span class="lab">Parking difficulty</span>
+              <select id="hud-cusps">
+                <option value="2" selected>Normal</option>
+                <option value="4">Tight</option>
+                <option value="8">Very tight</option>
+              </select>
+              <span class="hint">One dial for the whole planner: how tightly to attempt the park. Higher tiers allow more shuttling (gear changes), search a finer lattice with a longer time budget, and let the car ride closer to obstacles — down to the ~0.20 m ultrasonic-sensor floor it never crosses.</span>
+            </label>
+            <label class="check"><input id="hud-refine" type="checkbox" checked /><span>Trajectory optimizer</span></label>
+            <label class="check"><input id="hud-nss-plant" type="checkbox" /><span>Learned vehicle dynamics</span></label>
+            <span class="hint">Off: the ideal kinematic bicycle drives the car. On: a physics-informed neural state-space model of the real test vehicle (with drive/brake/steering actuator submodels) executes the maneuver — the planner still plans on the kinematic model. Flipping this resets the scenario.</span>
+
+            <div class="section-label">View</div>
+            <label class="field">
+              <span class="lab">Sim speed</span>
+              <select id="hud-playback">
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+                <option value="4">4×</option>
+              </select>
+              <span class="hint">Playback rate. Sim time still advances at the trajectory's prescribed pace.</span>
+            </label>
+            <label class="check"><input id="hud-show-plan" type="checkbox" checked /><span>Calculated Path</span></label>
+            <label class="check"><input id="hud-show-drive" type="checkbox" checked /><span>Actual Driven Path</span></label>
+            <label class="check"><input id="hud-theme-light" type="checkbox" /><span>Light mode</span></label>
+            <span class="hint">Switching theme reloads the view; tuning is preserved.</span>
+            <button id="hud-btn-defaults" class="btn btn--ghost">Restore all defaults</button>
+          </section>
+        </div>
+      </aside>
+
+      <!-- ===================== SCENE: three.js renders into #scene ===================== -->
+      <div class="scene-cell">
+        <canvas id="scene"></canvas>
+        <span class="scene-tag">3D viewport · EXEED Sterra ES</span>
+
+        <!-- Virtual instrument cluster: live steering wheel + gear (PRND) + speed/steer
+             bars. Read-only mirror of the live readouts (driven from the HUD values). -->
+        <div class="inst" id="inst-cluster" aria-hidden="true">
+          <div class="inst-main">
+            <div class="inst-col"><div class="inst-bar"><i id="inst-acc"></i></div><span class="inst-cap">ACC</span></div>
+            <div class="inst-wheel">
+              <svg viewBox="0 0 100 100" id="inst-wheel" width="60" height="60">
+                <g fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round">
+                  <circle cx="50" cy="50" r="37" />
+                  <line x1="50" y1="50" x2="15" y2="50" />
+                  <line x1="50" y1="50" x2="85" y2="50" />
+                  <line x1="50" y1="50" x2="50" y2="87" />
+                </g>
+                <circle cx="50" cy="50" r="10" fill="currentColor" />
+              </svg>
+            </div>
+            <div class="inst-col"><div class="inst-bar"><i id="inst-dec"></i></div><span class="inst-cap">DEC</span></div>
+          </div>
+          <div class="inst-read">
+            <div class="inst-rd"><span class="inst-cap">SPEED</span><b id="hud-v">0.0 km/h</b></div>
+            <div class="inst-rd"><span class="inst-cap">STEER</span><b id="hud-sw">0°</b></div>
+          </div>
+          <div class="inst-gears" id="inst-gears">
+            <span data-g="P">P</span><span data-g="R">R</span><span data-g="N">N</span><span data-g="D">D</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================== BOTTOM COMMAND BAR: live readouts + transport ===================== -->
+      <div class="bar">
+        <div class="bar-status">
+          <span class="accent"></span>
+          <span class="dot"></span>
+          <div class="txt">
+            <b id="hud-state">Idle</b>
+            <div class="ctrl-line"><span class="kk">Control</span><span id="hud-m-control">—</span></div>
+          </div>
+        </div>
+
+        <div class="bar-gauges">
+          <div class="gauge gauge--clear" id="clear-card">
+            <span class="k">Min clearance</span>
+            <span class="v" id="hud-clear">—</span>
+            <div class="cbar"><i id="clear-fill"></i></div>
+          </div>
+          <div class="gauge gauge--time">
+            <span class="k">Time</span>
+            <div class="time-main"><span class="v" id="hud-m-elapsed">—</span><em class="time-delta" id="hud-m-delta"></em></div>
+            <span class="time-pred">pred <em id="hud-m-pred">—</em></span>
+          </div>
+          <div class="gauge gauge--cusps">
+            <span class="k">Dir. changes</span>
+            <span class="v"><span id="hud-m-cusps">—</span> / <span id="hud-m-cusps-cap">—</span></span>
+            <span class="time-pred">used / allowed</span>
+          </div>
+        </div>
+
+        <div class="bar-transport">
+          <button id="hud-btn-run" class="t-btn t-btn--primary">Start</button>
+          <button id="hud-btn-hold" class="t-btn">Pause</button>
+          <button id="hud-btn-clear" class="t-btn">Reset</button>
+          <button id="hud-btn-resolve" class="t-btn" title="Replan from current pose">Replan</button>
+        </div>
+      </div>
+
+      <!-- ===================== OVERLAYS (inset to clear the rail + bar) ===================== -->
+      <div id="hud-loading" class="overlay is-hidden">
+        <div class="card"><div class="spinner"></div><p id="hud-loading-text">Calculating path…</p></div>
+      </div>
+      <div id="hud-collision" class="overlay is-hidden">
+        <div class="card card--alert">
+          <div class="alert-icon">!</div>
+          <h2 id="hud-collision-title">Collision!</h2>
+          <p id="hud-collision-msg">The vehicle struck an obstacle or boundary.</p>
+          <button id="hud-collision-clear" class="t-btn">Reset</button>
+        </div>
+      </div>
+      <div id="hud-toast" class="toast is-hidden"></div>
+    </div>
+
+    <!-- Cosmetic glue (reads state the app already sets in controls.js; sets no
+         app behavior): (1) recolor + fill the Min-clearance proximity bar off
+         the hud-clear--warn/stop classes; (2) mirror the status text onto
+         body[data-app-state] so the command-bar accent edge + status dot
+         recolor by phase. The prototype's value-flash (would strobe at 60 fps)
+         and theme no-anim shim (the app RELOADS on theme change) are omitted. -->
+    <script>
+      (function () {
+        var card = document.getElementById('clear-card');
+        var clear = document.getElementById('hud-clear');
+        var fill = document.getElementById('clear-fill');
+        if (card && clear && fill) {
+          var grade = function () {
+            var warn = clear.classList.contains('hud-clear--warn');
+            var stop = clear.classList.contains('hud-clear--stop');
+            card.classList.toggle('is-warn', warn);
+            card.classList.toggle('is-stop', stop);
+            var m = (clear.textContent || '').match(/(\d+)/);
+            if (!m) { fill.style.width = '0%'; return; }
+            var cm = parseInt(m[1], 10);
+            fill.style.width = Math.max(5, Math.min(100, (cm / 60) * 100)) + '%';
+            fill.style.background = stop ? 'var(--alert)' : warn ? 'var(--warn)' : 'var(--signal)';
+          };
+          new MutationObserver(grade).observe(clear, { attributes: true, attributeFilter: ['class'], childList: true });
+          grade();
+        }
+
+        var stateEl = document.getElementById('hud-state');
+        if (stateEl) {
+          var mapState = function () {
+            var t = (stateEl.textContent || '').toLowerCase();
+            var s = 'idle';
+            if (t.indexOf('parked') >= 0) s = 'parked';
+            else if (t.indexOf('driving') >= 0) s = 'driving';
+            else if (t.indexOf('planning') >= 0 || t.indexOf('optimiz') >= 0) s = 'planning';
+            else if (t.indexOf('minimal-risk') >= 0 || t.indexOf('mrm') >= 0) s = 'mrm';
+            else if (t.indexOf('collision') >= 0 || t.indexOf('e-stop') >= 0 || t.indexOf('emergency') >= 0) s = 'estop';
+            document.body.dataset.appState = s;
+          };
+          // Auto-fit the status: it can be long + variable (planner/optimizer
+          // progress carries an iteration + cost value). Shrink the font just enough
+          // to show the FULL text on one line — never truncate, never drop info. Short
+          // states keep the full hero size; only verbose transient states scale down.
+          var fitState = function () {
+            stateEl.style.fontSize = '';
+            var cw = stateEl.clientWidth;
+            if (cw && stateEl.scrollWidth > cw) {
+              var base = parseFloat(getComputedStyle(stateEl).fontSize) || 25;
+              stateEl.style.fontSize = Math.max(11, Math.floor(base * cw / stateEl.scrollWidth)) + 'px';
+            }
+          };
+          var onState = function () { mapState(); fitState(); };
+          new MutationObserver(onState).observe(stateEl, { childList: true, characterData: true, subtree: true });
+          window.addEventListener('resize', fitState);
+          onState();
+        }
+
+        // ---- Virtual instrument cluster: steering wheel + PRND gear. The cluster shows
+        // the live #hud-v / #hud-sw values directly; this rotates the wheel from #hud-sw
+        // (signed angle) and sets the gear from #hud-v (negative = reverse → R) + #hud-state. ----
+        var instWheel = document.getElementById('inst-wheel');
+        var instGears = document.getElementById('inst-gears');
+        var accBar = document.getElementById('inst-acc');
+        var decBar = document.getElementById('inst-dec');
+        if (instWheel || instGears || accBar) {
+          var swEl = document.getElementById('hud-sw');
+          var vEl = document.getElementById('hud-v');
+          var gnum = function (el) { var m = (el && el.textContent || '').match(/-?\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) : 0; };
+          var ACC_FS = 2.5;              // km/h per second = a full bar (≈ the park accel cap)
+          var hist = [], aSmooth = 0;    // (t, |v|) window → slope = acceleration
+          var tick = function () {
+            var now = (window.performance && performance.now) ? performance.now() : Date.now();
+            var sw = gnum(swEl), v = gnum(vEl), av = Math.abs(v);
+            var st = (stateEl && stateEl.textContent || '').toLowerCase();
+            if (instWheel) instWheel.style.transform = 'rotate(' + sw + 'deg)';
+            if (instGears) {
+              var g = 'P';
+              if (st.indexOf('parked') >= 0) g = 'P';
+              else if (v > 0.12) g = 'D';
+              else if (v < -0.12) g = 'R';
+              else if (st.indexOf('idle') >= 0 || st.indexOf('collision') >= 0 || st.indexOf('minimal') >= 0) g = 'P';
+              else g = 'N';
+              var gs = instGears.children;
+              for (var i = 0; i < gs.length; i++) gs[i].classList.toggle('is-on', gs[i].getAttribute('data-g') === g);
+            }
+            // acceleration = d|speed|/dt over a ~250 ms window (>0 speeding up, <0 braking)
+            hist.push({ t: now, v: av });
+            while (hist.length > 2 && now - hist[0].t > 250) hist.shift();
+            var dt = (now - hist[0].t) / 1000, a = 0;
+            if (hist.length >= 2 && dt > 0.05) a = (av - hist[0].v) / dt;
+            aSmooth = aSmooth * 0.6 + a * 0.4;
+            if (accBar) accBar.style.height = Math.max(0, Math.min(100, aSmooth / ACC_FS * 100)) + '%';
+            if (decBar) decBar.style.height = Math.max(0, Math.min(100, -aSmooth / ACC_FS * 100)) + '%';
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }
+
+        // ---- Combined Time box: show (elapsed − predicted) as a live delta next to elapsed ----
+        var elEl = document.getElementById('hud-m-elapsed');
+        var prEl = document.getElementById('hud-m-pred');
+        var dEl = document.getElementById('hud-m-delta');
+        if (dEl && elEl && prEl) {
+          var pnum = function (el) { var m = (el.textContent || '').match(/-?\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) : null; };
+          var dUpdate = function () {
+            var e = pnum(elEl), pr = pnum(prEl);
+            if (e == null || pr == null) { dEl.textContent = ''; return; }
+            var d = e - pr;
+            dEl.textContent = '(' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + ')';
+          };
+          var dObs = new MutationObserver(dUpdate);
+          dObs.observe(elEl, { childList: true, characterData: true, subtree: true });
+          dObs.observe(prEl, { childList: true, characterData: true, subtree: true });
+          dUpdate();
+        }
+
+        // ---- DIR. CHANGES: fill the "allowed" cap from the difficulty selector (used / cap) ----
+        var capEl = document.getElementById('hud-m-cusps-cap');
+        var diffSel = document.getElementById('hud-cusps');
+        var usedEl = document.getElementById('hud-m-cusps');
+        if (capEl && diffSel) {
+          var capUpdate = function () { capEl.textContent = diffSel.value; };
+          diffSel.addEventListener('change', capUpdate);
+          if (usedEl) new MutationObserver(capUpdate).observe(usedEl, { childList: true, characterData: true, subtree: true });
+          capUpdate();
+        }
+      })();
+    </script>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,13 @@
+NOTICE — Separate license for the learned vehicle-dynamics plant
+
+The files in this directory — the learned neural state-space (NSS) plant,
+including `plant_v20.json` and the plant/actuator `*.js` code — are NOT covered
+by the repository's root MIT LICENSE. They are a JavaScript port of the
+PyNSSM-Parking model (https://github.com/pansong/PyNSSM-Parking) and embody
+patented neural state-space vehicle-dynamics methods.
+
+This directory is licensed under the PolyForm Noncommercial License 1.0.0 — see
+`./LICENSE`. Noncommercial and academic use (including reproducing the
+accompanying paper's results) is permitted; commercial use and patent rights are
+reserved. The rest of the simulator (the parking planner and visualization)
+remains under the repository's MIT license.

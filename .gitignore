@@ -1,0 +1,33 @@
+# Build artifacts
+node_modules
+dist
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+
+# Editor / IDE
+.vscode
+.idea
+*.swp
+*~
+
+# Local logs
+*.log
+
+# Stray screenshots / scratch images at the repo root.
+/*.png
+/*.jpg
+/*.jpeg
+
+# Local-only data (kept out of the public repo).
+*.mat
+
+# The closed-loop grid-reproduction harness is public (telemetry-free; regenerates the
+# paper's Table IV (both grids) over the released plant). Everything else under tools/ — raw fixtures,
+# baselines / result CSVs, golden + parity streams, capture/extract scripts — stays local.
+tools/*
+!tools/dump_cmd_stream.mjs
+!tools/node_sweep.mjs
+!tools/node_drive.mjs
+!tools/ab_table.py
