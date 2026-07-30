@@ -445,7 +445,19 @@ EPS through its lag, not the command.
 
 ## Citing / Related
 
-This simulator accompanies a manuscript currently **under review at *IEEE Transactions on Intelligent Vehicles***; no DOI yet. Citation details will be added on acceptance. The learned vehicle-dynamics plant is identified in the companion repository [`PyNSSM-Parking`](https://github.com/pansong/PyNSSM-Parking). The interactive simulator reproduces the closed-loop execution directly via `npm run dev` (toggle the learned NSS plant); the paper's closed-loop tables regenerate headlessly over the released plant with the included harness (see [Reproducing the closed-loop tables](#reproducing-the-closed-loop-tables)).
+This simulator accompanies a manuscript currently **under review at *IEEE Transactions on Intelligent Vehicles***. A preprint is available as [arXiv:2607.03000](https://arxiv.org/abs/2607.03000); the journal citation and DOI will be added on acceptance. The learned vehicle-dynamics plant is identified in the companion repository [`PyNSSM-Parking`](https://github.com/pansong/PyNSSM-Parking). The interactive simulator reproduces the closed-loop execution directly via `npm run dev` (toggle the learned NSS plant); the paper's closed-loop tables regenerate headlessly over the released plant with the included harness (see [Reproducing the closed-loop tables](#reproducing-the-closed-loop-tables)).
+
+```bibtex
+@article{pan2026pynssm,
+  title         = {Physics-Informed Neural State-Space Modeling of Battery-Electric
+                   Vehicle Dynamics for Closed-Loop Automated Parking Simulation},
+  author        = {Pan, Sirong and Tian, Guannan and Song, Pan},
+  year          = {2026},
+  eprint        = {2607.03000},
+  archivePrefix = {arXiv},
+  primaryClass  = {eess.SY}
+}
+```
 
 ## Reproducing the closed-loop tables
 
